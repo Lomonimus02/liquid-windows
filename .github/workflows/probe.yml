@@ -1,7 +1,5 @@
 name: Probe
-on:
-  push:
-    paths: ['.github/workflows/probe.yml', 'cloud/**']
+on: workflow_dispatch
 permissions: { contents: read }
 jobs:
   probe:

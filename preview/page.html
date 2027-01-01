@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Liquid glass Windows: a live picture</title>
+<style>
+body{margin:0;font:15px/1.5 var(--font-sans,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif);color:var(--foreground,light-dark(#14181b,#eceff1))}
+:root{color-scheme:light dark}
+.bar{display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin:0 0 10px}
+.bar p{margin:0}
+.bar label{display:flex;gap:10px;align-items:center}
+input{accent-color:#1b86c8;width:150px}
+canvas{display:block;width:100%;border-radius:12px;touch-action:none;outline-offset:3px}
+</style></head><body>
+<div class="bar"><p>Drag the windows over each other. Click Start, or right-click the desktop.</p><label>Clear <input id="frost" type="range" min="0" max="100" value="24" aria-label="From clear to frosted glass"> Frosted</label></div>
+<canvas id="c" aria-label="A Windows desktop with glass windows you can drag"></canvas>
+<script id="core" type="x-shader">/*CORE*/</script>
+<script>
+const cv=document.getElementById('c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true});
+const HEAD=`#version 300 es
+precision highp float;
+#define float2 vec2
+#define float3 vec3
+#define float4 vec4
+#define lerp mix
+#define saturate(x) clamp(x,0.,1.)
+`;
+const VS=`#version 300 es
+in vec2 a;uniform vec4 R;uniform vec2 S;out vec2 uv,px;void main(){px=R.xy+a*R.zw;uv=a;gl_Position=vec4(px/S*2.-1.,0,1);}`; // rows run top to bottom inside the textures
+function prog(fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,HEAD+fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))console.log(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}return{p,u}}
+const COPY=prog(`in vec2 uv,px;out vec4 o;uniform sampler2D T;uniform float flip;void main(){o=texture(T,flip>0.?vec2(uv.x,1.-uv.y):uv);}`);
+const BLUR=prog(`in vec2 uv,px;out vec4 o;uniform sampler2D T;uniform vec2 D,S;uniform float sig;void main(){vec4 c=vec4(0);float w=0.;for(int i=-9;i<=9;i++){float g=exp(-float(i*i)/(2.*sig*sig));c+=g*texture(T,px/S+D*float(i));w+=g;}o=c/w;}`);
+const GLASS=prog(document.getElementById('core').textContent+`
+in vec2 uv,px;out vec4 o;uniform sampler2D T,B;uniform vec4 box,tint;uniform vec2 S;uniform float radius,unit,frost,bezel,thick;
+void main(){
+  vec2 n;float d=LiquidEdge(px-box.xy,box.zw,radius,n);
+  float cover=saturate(.5-d);
+  float sh=.30*exp(-max(d,0.)/(11.*unit))*(1.-cover);
+  float depth=max(-d,0.),b=LiquidBend(depth,bezel,thick);
+  float soft=saturate(frost*3.)*(.35+.65*smoothstep(.1,1.,depth/bezel));vec3 c;for(int i=0;i<3;i++){vec2 q=(px-n*b*(1.+.05*float(i-1)))/S;vec3 s=mix(texture(T,q).rgb,texture(B,q).rgb,soft);c[i]=s[i];}
+  c=LiquidTint(c,tint,1.28);
+  c+=LiquidShine(depth,n,unit)*(1.-c*.35);
+  o=vec4(mix(vec3(.02,.03,.06),c,cover),max(cover,sh));
+}`);
+const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+const tex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t};
+const target=()=>({t:tex(),f:gl.createFramebuffer()}),scene=target(),back=target(),q1=target(),q2=target();
+function size(o,w,h){o.w=w;o.h=h;gl.bindTexture(gl.TEXTURE_2D,o.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.t,0)}
+let W=0,H=0,r=1,wall=tex(),wallSize=[16,10],dirty=true;
+function use(p,out,x,y,w,h){gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,out?out.f:null);gl.viewport(0,0,out?out.w:cv.width,out?out.h:cv.height);gl.uniform2f(p.u.S,out?out.w:cv.width,out?out.h:cv.height);gl.uniform4f(p.u.R,x,y,w,h)}
+const bind=(u,t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u,i)},draw=()=>gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+
+/* ---- what is on the desktop ---- */
+const UI='"Segoe UI Variable Text","Segoe UI",sans-serif',IC='"Segoe Fluent Icons"';
+function paint(e,w,h,f){const c=e.cv||(e.cv=document.createElement('canvas'));c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r);g.textBaseline='middle';f(g,w,h);e.t=e.t||tex();gl.bindTexture(gl.TEXTURE_2D,e.t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)}
+const txt=(g,s,x,y,z=12.5,col='#0b1420',w=400,al='left')=>{g.font=`${w} ${z}px ${UI}`;g.textAlign=al;g.fillStyle=col;g.fillText(s,x,y)},ico=(g,s,x,y,z=15,col='#0b1420')=>{g.font=`${z}px ${IC}`;g.textAlign='center';g.fillStyle=col;g.fillText(s,x,y)},box=(g,x,y,w,h,q,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,q);g.fill()};
+const caption=(g,w)=>[['\uE921',116],['\uE922',70],['\uE8BB',24]].forEach(([s,x])=>ico(g,s,w-x,18,10));
+function folder(g,x,y,s,c1,c2){box(g,x,y,s*.45,s*.3,s*.07,c1);box(g,x,y+s*.1,s,s*.68,s*.09,c1);const a=g.createLinearGradient(0,y+s*.2,0,y+s*.8);a.addColorStop(0,c2);a.addColorStop(1,c1);box(g,x,y+s*.2,s,s*.58,s*.09,a)}
+const FOLD=[['Holiday','#d99a1c','#ffd873'],['Music','#c2466b','#ff9db6'],['Work','#2d78c9','#8fc6ff'],['Recipes','#2f9b62','#93e2b4'],['Photos','#7a55c7','#c7b0ff'],['Games','#c9622b','#ffb68a']];
+const E={
+ files:{w:390,h:258,rad:10,tint:[1,1,1,.36],p(g,w,h){caption(g,w);ico(g,'\uE8B7',22,18,14);txt(g,'Files',38,18);
+  box(g,14,42,w-28,30,8,'rgba(255,255,255,.38)');ico(g,'\uE72B',32,57,12);ico(g,'\uE80F',60,57,13);txt(g,'Home  ›  Pictures',80,57,12.5);ico(g,'\uE721',w-32,57,13);
+  ['Home','Desktop','Downloads','Pictures','Videos'].forEach((s,i)=>{if(i==3)box(g,10,84+3*30,104,26,7,'rgba(255,255,255,.45)');ico(g,['\uE80F','\uE8FC','\uE896','\uEB9F','\uE714'][i],28,97+i*30,14);txt(g,s,44,97+i*30,12.5)});
+  FOLD.forEach(([n,a,b],i)=>{const x=138+i%3*82,y=90+(i/3|0)*82;folder(g,x+6,y,48,a,b);txt(g,n,x+30,y+54,12,'#0b1420',400,'center')})}},
+ web:{w:350,h:262,rad:10,bar:38,tint:[1,1,1,.30],p(g,w,h){caption(g,w);box(g,10,7,156,31,[8,8,0,0],'rgba(255,255,255,.62)');ico(g,'\uE774',26,23,13);txt(g,'Weekend in the hills',40,23,12);
+  box(g,0,38,w,h-38,[0,0,10,10],'#fff');box(g,12,46,w-24,26,13,'#eef1f4');txt(g,'hills.example/weekend',28,59,12,'#4b5560');
+  const a=g.createLinearGradient(14,82,w-14,160);a.addColorStop(0,'#ff7a3d');a.addColorStop(.5,'#ffc24b');a.addColorStop(1,'#2aa7a0');box(g,14,82,w-28,84,6,a);g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(w-74,112,17,0,7);g.fill();g.fillStyle='#14505a';g.beginPath();g.moveTo(14,166);g.lineTo(92,112);g.lineTo(150,150);g.lineTo(212,104);g.lineTo(w-14,160);g.lineTo(w-14,166);g.fill();
+  txt(g,'Two days, one trail',14,188,18,'#111',650);['Start early, bring water and take the ridge path.','The hut at the top serves soup until three.'].forEach((s,i)=>txt(g,s,14,212+i*20,13,'#333'))}},
+ start:{w:330,h:270,rad:16,hide:true,tint:[1,1,1,.36],p(g,w,h){box(g,16,16,w-32,32,16,'rgba(255,255,255,.45)');ico(g,'\uE721',36,32,13);txt(g,'Search',54,32,13);txt(g,'Pinned',22,70,13,'#0b1420',600);APPS.concat(APPS2).forEach((a,i)=>{const x=22+i%4*76,y=88+(i/4|0)*76;app(g,x+13,y,38,a);txt(g,a[2],x+32,y+50,11.5,'#0b1420',400,'center')});ico(g,'\uE7E8',w-30,h-20,15)}},
+ menu:{w:196,h:150,rad:11,hide:true,tint:[1,1,1,.40],hover:-1,p(g,w,h){['View','Sort by','Refresh','New folder'].forEach((s,i)=>{if(this.hover==i)box(g,6,7+i*34,w-12,34,8,'rgba(255,255,255,.5)');ico(g,['\uE890','\uE8CB','\uE72C','\uE8F4'][i],26,24+i*34,14);txt(g,s,46,24+i*34,13)})}},
+ task:{w:0,h:46,rad:15,fixed:true,tint:[1,1,1,.26],p(g,w,h){const n=APPS.length+1,x0=w/2-n*21;const q=(x,y)=>box(g,x,y,8.4,8.4,1.6,'#0b6fc9');q(x0+12,14);q(x0+21.6,14);q(x0+12,23.6);q(x0+21.6,23.6);APPS.forEach((a,i)=>app(g,x0+42+i*42+9,11,24,a));txt(g,'03:45',w-16,16,12,'#0b1420',400,'right');txt(g,'01/01/2027',w-16,31,12,'#0b1420',400,'right');if(w>520){ico(g,'\uE701',w-104,23,15);ico(g,'\uE767',w-128,23,15)}}}};
+const APPS=[['#e8a21a','\uE8B7','Files'],['#1d7fd1','\uE774','Web'],['#1a9b6a','\uE715','Mail'],['#c43d5e','\uE8D6','Music']],APPS2=[['#6a4fd0','\uE722','Camera'],['#d0642b','\uE8EF','Sums'],['#2b94a8','\uE787','Diary'],['#555e68','\uE713','Settings']];
+function app(g,x,y,s,a){const l=g.createLinearGradient(0,y,0,y+s);l.addColorStop(0,a[0]+'cc');l.addColorStop(1,a[0]);box(g,x,y,s,s,s*.24,l);ico(g,a[1],x+s/2,y+s/2+.5,s*.56,'#fff')}
+let order=['files','web','task','start','menu'];
+function layout(first){const w=cv.clientWidth||728;W=w;H=Math.round(Math.max(430,w*.6));cv.style.height=H+'px';r=Math.min(3,devicePixelRatio||1);cv.width=Math.round(W*r);cv.height=Math.round(H*r);size(scene,cv.width,cv.height);size(back,cv.width,cv.height);size(q1,Math.ceil(cv.width/4),Math.ceil(cv.height/4));size(q2,q1.w,q1.h);
+ E.task.w=W-16;E.task.x=8;E.task.y=H-54;if(first){E.files.x=W*.045;E.files.y=H*.07;E.web.x=Math.max(20,Math.min(W*.40,W-E.web.w-14));E.web.y=H*.27}
+ E.start.x=Math.max(8,W/2-E.start.w/2);E.start.y=H-62-E.start.h;for(const k in E)paint(E[k],E[k].w,E[k].h,E[k].p.bind(E[k]));dirty=true}
+function glass(e,frost){const x=e.x*r,y=e.y*r,w=e.w*r,h=e.h*r,m=40*r;
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,scene.f);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,back.t);const cx=Math.max(0,Math.floor(x-m)),cy=Math.max(0,Math.floor(y-m)),cw=Math.min(back.w-cx,Math.ceil(w+2*m)),ch=Math.min(back.h-cy,Math.ceil(h+2*m));if(cw<=0||ch<=0)return;
+ gl.copyTexSubImage2D(gl.TEXTURE_2D,0,cx,cy,cx,cy,cw,ch);gl.disable(gl.BLEND);
+ const sig=Math.max(.45,frost*r*2.6);for(const[from,to,d]of[[back,q1,[1/q1.w,0]],[q1,q2,[0,1/q1.h]]]){use(BLUR,to,cx/4,cy/4,cw/4,ch/4);bind(BLUR.u.T,from.t,0);gl.uniform2f(BLUR.u.D,...d);gl.uniform1f(BLUR.u.sig,sig);draw()}
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);use(GLASS,scene,x-m,y-m,w+2*m,h+2*m);bind(GLASS.u.T,back.t,0);bind(GLASS.u.B,q2.t,1);gl.uniform4f(GLASS.u.box,x+w/2,y+h/2,w/2,h/2);gl.uniform4f(GLASS.u.tint,e.tint[0],e.tint[1],e.tint[2],e.tint[3]*(.55+.9*frost));
+ gl.uniform1f(GLASS.u.radius,e.rad*r);gl.uniform1f(GLASS.u.unit,r);gl.uniform1f(GLASS.u.frost,frost);const bz=Math.min(30,e.h*.46);gl.uniform1f(GLASS.u.bezel,bz*r);gl.uniform1f(GLASS.u.thick,bz*1.55*r);draw();
+ gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);use(COPY,scene,x,y,w,h);bind(COPY.u.T,e.t,0);gl.uniform1f(COPY.u.flip,0);draw();gl.disable(gl.BLEND)}
+function frame(){if(dirty&&W){dirty=false;const k=Math.max(W/wallSize[0],H/wallSize[1]),w=wallSize[0]*k*r,h=wallSize[1]*k*r;use(COPY,scene,(W*r-w)/2,(H*r-h)/2,w,h);bind(COPY.u.T,wall,0);gl.uniform1f(COPY.u.flip,0);draw();
+ const frost=document.getElementById('frost').value/100;for(const n of order)if(!E[n].hide)glass(E[n],frost);
+ use(COPY,null,0,0,cv.width,cv.height);bind(COPY.u.T,scene.t,0);gl.uniform1f(COPY.u.flip,1);draw()}requestAnimationFrame(frame)}
+/* ---- mouse ---- */
+let hold=null;const at=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]},hit=(x,y)=>[...order].reverse().find(n=>{const e=E[n];return!e.hide&&x>=e.x&&y>=e.y&&x<e.x+e.w&&y<e.y+e.h});
+cv.onpointerdown=e=>{const[x,y]=at(e),n=hit(x,y);if(n!='menu')E.menu.hide=true;if(n=='task'){const t=E.task,s=t.w/2-(APPS.length+1)*21+t.x;if(x>s&&x<s+42)E.start.hide=!E.start.hide}else if(n=='menu')E.menu.hide=true;else if(n!='start')E.start.hide=true;dirty=true;if(e.button||!n||n=='task'||n=='menu'||n=='start')return;order=[...order.filter(o=>o!=n&&['files','web'].includes(o)),n,'task','start','menu'];hold={n,dx:x-E[n].x,dy:y-E[n].y};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{const[x,y]=at(e);if(hold){const o=E[hold.n];o.x=Math.max(60-o.w,Math.min(W-60,x-hold.dx));o.y=Math.max(0,Math.min(H-80,y-hold.dy));dirty=true}else if(!E.menu.hide){const i=hit(x,y)=='menu'?Math.floor((y-E.menu.y-7)/34):-1,v=i>=0&&i<4?i:-1;if(v!=E.menu.hover){E.menu.hover=v;paint(E.menu,E.menu.w,E.menu.h,E.menu.p.bind(E.menu));dirty=true}}};
+cv.onpointerup=cv.onpointercancel=()=>hold=null;
+cv.oncontextmenu=e=>{e.preventDefault();const[x,y]=at(e);E.start.hide=true;E.menu.hide=false;E.menu.hover=-1;E.menu.x=Math.min(x,W-E.menu.w-8);E.menu.y=Math.min(y,H-E.menu.h-60);paint(E.menu,E.menu.w,E.menu.h,E.menu.p.bind(E.menu));dirty=true};
+document.getElementById('frost').oninput=()=>dirty=true;
+const img=new Image;img.onload=()=>{wallSize=[img.width,img.height];gl.bindTexture(gl.TEXTURE_2D,wall);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);dirty=true};img.src='data:image/jpeg;base64,/*WALL*/';
+let seen=0;new ResizeObserver(()=>{const w=cv.clientWidth;if(w!=seen){const f=!seen;seen=w;layout(f)}}).observe(cv);
+Promise.all([document.fonts.load('14px "Segoe Fluent Icons"').catch(()=>0),document.fonts.ready]).then(()=>{for(const k in E)if(E[k].cv)paint(E[k],E[k].w,E[k].h,E[k].p.bind(E[k]));dirty=true});
+requestAnimationFrame(frame);/*TEST*/
+</script></body></html>
