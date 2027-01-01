@@ -1,0 +1,47 @@
+name: Probe
+on:
+  push:
+    paths: ['.github/workflows/probe.yml', 'cloud/**']
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { os: [windows-2025] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: cloud }
+      - name: What is this machine
+        shell: pwsh
+        run: |
+          (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion') | Select-Object ProductName, CurrentBuild, UBR, DisplayVersion | Format-List
+          'dwmcore','uDWM' | ForEach-Object { "$_ " + (Get-Item "C:\Windows\System32\$_.dll").VersionInfo.FileVersionRaw }
+          query user; query session
+          Get-Process dwm, explorer, ShellHost, StartMenuExperienceHost -ErrorAction SilentlyContinue | Format-Table Name, Id, SessionId
+          Get-CimInstance Win32_VideoController | Select-Object Name, CurrentHorizontalResolution, CurrentVerticalResolution | Format-Table
+          "me: session $((Get-Process -Id $PID).SessionId)"
+          New-Item -ItemType Directory shots | Out-Null
+          ./cloud/shot.ps1 shots/1-start.png
+      - name: Start the desktop
+        shell: pwsh
+        run: |
+          if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 12 }
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "$_" }
+          Start-Process notepad; Start-Process explorer 'C:\Windows'; Start-Sleep 8
+          Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle
+          ./cloud/shot.ps1 shots/2-desktop.png
+      - name: Original OpenGlass
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download v3.1.0.4276 -R ALTaleX531/OpenGlass -p OpenGlassSetup.Signed.exe
+          Start-Process ./OpenGlassSetup.Signed.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
+          Start-Sleep 15
+          Get-Service OpenGlassHost | Format-List Name, Status
+          $d = Get-Process dwm; $d | ForEach-Object { "dwm $($_.Id): " + (($_.Modules | Where-Object ModuleName -like 'OpenGlass*').FileName -join ',') }
+          Get-ChildItem 'C:\Program Files\OpenGlass', 'C:\ProgramData\OpenGlass' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
+          ./cloud/shot.ps1 shots/3-openglass.png
+          Get-WinEvent -LogName Application -MaxEvents 12 -ErrorAction SilentlyContinue | Format-Table TimeCreated, ProviderName, Id, LevelDisplayName -AutoSize
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }
