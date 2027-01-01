@@ -208,6 +208,14 @@ EXTERN_C VOID WINAPI ServiceMain(
 	// Initialize service state
 	ReportServiceStatus(context.statusHandle, SERVICE_START_PENDING, NO_ERROR, 10);
 
+	// Switched off by the user: stay off after a restart too. The app clears this before it starts the service.
+	DWORD off{}, size{ sizeof(off) };
+	if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Liquid Windows", L"Off", RRF_RT_REG_DWORD, nullptr, &off, &size) == ERROR_SUCCESS && off)
+	{
+		ReportServiceStatus(context.statusHandle, SERVICE_STOPPED);
+		return;
+	}
+
 	const auto initializeControls = [&context]() -> HRESULT
 	{
 		const auto createEvent = [](wil::unique_handle& event, BOOL manualReset, BOOL initialState) -> HRESULT

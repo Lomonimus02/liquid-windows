@@ -5,6 +5,7 @@
 #include "Shared.hpp"
 #include "GlassRealizer.hpp"
 #include "D3DGlassRealizer.hpp"
+#include "LiquidRealizer.hpp"
 
 using namespace OpenGlass;
 
@@ -71,6 +72,10 @@ float GlassKernel::GetBlurExpansion()
 	if (Shared::IsTransparencyDisabled())
 	{
 		return 0.f;
+	}
+	if (Shared::g_liquid)
+	{
+		return CLiquidRealizer::GetReach(Shared::g_liquidScale);
 	}
 	if (Shared::g_useD3DRendering)
 	{

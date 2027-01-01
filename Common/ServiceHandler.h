@@ -8,11 +8,11 @@
 #endif
 
 #ifdef __cplusplus
-constexpr PCWSTR c_serviceName = L"OpenGlassHost";
-constexpr PCWSTR c_serviceDesc = L"OpenGlass Host Service";
+constexpr PCWSTR c_serviceName = L"LiquidWindows";
+constexpr PCWSTR c_serviceDesc = L"Liquid Windows";
 #else
-#define SERVICE_NAME L"OpenGlassHost"
-#define SERVICE_DESC L"OpenGlass Host Service"
+#define SERVICE_NAME L"LiquidWindows"
+#define SERVICE_DESC L"Liquid Windows"
 #endif
 
 EXTERN_C OPENGLASS_API VOID WINAPI ServiceMain(

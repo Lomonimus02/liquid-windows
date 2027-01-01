@@ -34,6 +34,12 @@ namespace OpenGlass::Shared
 	inline float g_glassOpacityInactive{};
 	inline bool g_useD3DRendering{};
 
+	// Liquid glass. It replaces the blur of both glass types.
+	inline bool g_liquid{ false };
+	inline float g_liquidFrost{ .24f };		// 0: clear, 1: milky
+	inline float g_liquidTint{ 1.f };		// how much of its own colour the glass has
+	inline std::atomic<float> g_liquidScale{ 1.f };	// the largest screen scale in use (2 on a 200% screen)
+
 	inline D2D1_COLOR_F g_color{};
 	inline D2D1_COLOR_F g_colorInactive{};
 
@@ -109,6 +115,10 @@ namespace OpenGlass::Shared
 		float afterglowBalance
 	)
 	{
+		if (g_liquid)
+		{
+			return false;
+		}
 		if (
 			g_type == GlassType::Blur &&
 			alpha == 1.f

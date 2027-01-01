@@ -83,6 +83,14 @@ IDR_RCDATA_BLUR_PS_BLURV RCDATA                  "Blur.PS_BlurV.cso"
 
 IDR_RCDATA_BLUR_PS_BLURV_VISTA RCDATA                  "Blur.PS_BlurV_Vista.cso"
 
+IDR_RCDATA_LIQUID_VS    RCDATA                  "Liquid.VS.cso"
+
+IDR_RCDATA_LIQUID_PS_SMALL RCDATA                  "Liquid.PS_Small.cso"
+
+IDR_RCDATA_LIQUID_PS_BLUR RCDATA                  "Liquid.PS_Blur.cso"
+
+IDR_RCDATA_LIQUID_PS_GLASS RCDATA                  "Liquid.PS_Glass.cso"
+
 #endif    // Neutral (Default) resources
 /////////////////////////////////////////////////////////////////////////////
 

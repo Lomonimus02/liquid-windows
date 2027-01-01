@@ -6,6 +6,7 @@
 #include "DwmSettings.hpp"
 #include "HookHelper.hpp"
 #include "OpenGlass.hpp"
+#include "TaskbarGlass.hpp"
 
 using namespace OpenGlass;
 namespace OpenGlass::GlassService
@@ -537,6 +538,10 @@ HRESULT GlassService::RunInjectionThread(const ThreadControl& control)
 				// for initialization, so a startup crash must also reach the guard.
 				g_dwmInjectionMap.insert_or_assign(sessionId, CDwmProcessInfo{ currentTimeStamp, processHandle.release() });
 				LOG_IF_FAILED(InjectOpenGlassDLL(processId, true));
+			}
+			else
+			{
+				TaskbarGlass::Visit(sessionId);
 			}
 
 			return true;

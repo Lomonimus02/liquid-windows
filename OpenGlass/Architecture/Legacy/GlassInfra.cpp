@@ -13,6 +13,7 @@
 #include "BlurSettings.hpp"
 #include "SystemSettings.hpp"
 #include "DetourChains.hpp"
+#include "LiquidWindowColour.hpp"
 
 using namespace OpenGlass;
 namespace OpenGlass::GlassInfra
@@ -122,6 +123,31 @@ namespace OpenGlass::GlassInfra
 			}
 		}
 	}
+}
+
+GlassInfra::AlphaChannelReinterpreter GlassInfra::DescribeGlass(const uDWM::CTopLevelWindow* window, bool active, bool maximized, bool accent)
+{
+	AlphaChannelReinterpreter description{ active, maximized };
+	if (!Shared::g_liquid)
+	{
+		return description;
+	}
+
+	const auto data = window ? window->GetData() : nullptr;
+	const auto dpi = data ? data->GetWindowDPI() : 0u;
+	const auto scale = dpi >= 96 && dpi <= 480 ? static_cast<float>(dpi) / 96.f : 1.f;
+	if (scale > Shared::g_liquidScale)
+	{
+		Shared::g_liquidScale = scale;
+	}
+
+	auto kind = LiquidKind::Window;
+	if (accent)
+	{
+		kind = data && UxMitigation::IsTaskbar(data->GetHwnd()) ? LiquidKind::Taskbar : LiquidKind::Panel;
+	}
+	description.SetLiquid(scale, data ? LiquidWindowColour::IsDark(data, kind != LiquidKind::Window) : false, kind);
+	return description;
 }
 
 bool GlassInfra::IsDrawGeometryCommand(UINT commandType, const DWM::span<const BYTE>* resources) noexcept
@@ -357,6 +383,11 @@ void GlassInfra::Update(GlassEngine::UpdateType type)
 		Shared::g_opaqueBlendPriority = static_cast<Shared::OpaqueBlendPriority>(std::clamp(value, 0ul, 1ul));
 
 		Shared::g_useD3DRendering = static_cast<bool>(GlassEngine::GetDwordFromRegistry(L"UseDirect3DRendering", 0));
+
+		Shared::g_liquid = static_cast<bool>(GlassEngine::GetDwordFromRegistry(L"LiquidGlass", 1));
+		Shared::g_liquidFrost = std::clamp(static_cast<float>(GlassEngine::GetDwordFromRegistry(L"LiquidFrost", 24)) / 100.f, 0.f, 1.f);
+		Shared::g_liquidTint = std::clamp(static_cast<float>(GlassEngine::GetDwordFromRegistry(L"LiquidTint", 100)) / 100.f, 0.f, 3.f);
+		LiquidWindowColour::Update();
 	}
 }
 

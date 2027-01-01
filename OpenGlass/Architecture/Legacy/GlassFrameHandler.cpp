@@ -287,7 +287,7 @@ HRESULT GlassFrameHandler::MyCTopLevelWindow_UpdateNCAreaBackground(uDWM::CTopLe
 	if (effectBrush)
 	{
 		auto color = This->GetCaptionColorizationParameters()->getArgbcolor();
-		color.a = GlassInfra::AlphaChannelReinterpreter(active, maximized).ToFloat();
+		color.a = GlassInfra::DescribeGlass(This, active, maximized).ToFloat();
 		RETURN_IF_FAILED(effectBrush->Update(1.0, color));
 	}
 	// Accent owns a separate brush; it must refresh even when the shared NC brush exists.
@@ -396,7 +396,7 @@ HRESULT GlassFrameHandler::MyCTopLevelWindow_UpdateClientBlur(uDWM::CTopLevelWin
 	if (effectBrush)
 	{
 		auto color = This->GetCaptionColorizationParameters()->getArgbcolor();
-		color.a = GlassInfra::AlphaChannelReinterpreter(active, maximized).ToFloat();
+		color.a = GlassInfra::DescribeGlass(This, active, maximized).ToFloat();
 		RETURN_IF_FAILED(effectBrush->Update(1.0, color));
 	}
 	if (Shared::g_overrideAccent)

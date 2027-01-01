@@ -1,0 +1,46 @@
+# Builds the app and tries it for real on a throw-away cloud machine: installs it, takes pictures, removes it.
+name: Try it
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: toolbox/dl, key: "toolbox-${{ hashFiles('Scripts/toolbox.py') }}" }
+      - name: Build
+        run: |
+          python Scripts/toolbox.py
+          python Scripts/quickbuild.py app test
+      - name: Tests that install nothing
+        run: |
+          New-Item -ItemType Directory shots | Out-Null
+          toolbox/out/TaskbarTest.exe; if ($LASTEXITCODE) { throw 'taskbar test' }
+          toolbox/out/LiquidTest.exe (Resolve-Path assets/liquid.jpg) (Resolve-Path shots); if ($LASTEXITCODE) { throw 'drawing test' }
+      - name: The desktop before
+        run: |
+          (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion') | Select-Object ProductName, CurrentBuild, UBR | Format-List
+          if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 12 }
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "$_" }
+          Start-Process notepad; Start-Process explorer 'C:\Windows'; Start-Sleep 8
+          ./cloud/shot.ps1 shots/1-before.png
+      - name: Install
+        run: |
+          $p = Start-Process toolbox/out/LiquidWindows.exe '/install' -Wait -PassThru; 'result {0:X8}' -f $p.ExitCode
+          if ($p.ExitCode) { throw 'install' }
+          1..18 | ForEach-Object { Start-Sleep 5; if ($_ % 6 -eq 0) { ./cloud/shot.ps1 "shots/2-on-$_.png" } }
+          ./cloud/state.ps1
+      - name: Off, on and away again
+        if: always()
+        run: |
+          foreach ($step in '/switch', '/switch', '/remove-files') {
+            $p = Start-Process toolbox/out/LiquidWindows.exe $step -Wait -PassThru; "$step {0:X8}" -f $p.ExitCode
+            Start-Sleep 8; ./cloud/shot.ps1 "shots/3$(Get-Date -Format ss)$($step.Replace('/', '-')).png"; ./cloud/state.ps1
+          }
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2 } -MaxEvents 12 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }

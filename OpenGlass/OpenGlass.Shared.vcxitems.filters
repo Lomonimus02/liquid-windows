@@ -289,5 +289,47 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)GlassCoverageSet.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)LiquidRealizer.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)TaskbarGlass.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="$(MSBuildThisFileDirectory)LiquidRealizer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)TaskbarGlass.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.hlsli">
+      <Filter>Header Files</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.Pass.hlsli">
+      <Filter>Header Files</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.VS.cso">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.PS_Small.cso">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.PS_Blur.cso">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.PS_Glass.cso">
+      <Filter>Resource Files</Filter>
+    </None>
+    <FxCompile Include="$(MSBuildThisFileDirectory)Liquid.VS.hlsl">
+      <Filter>Source Files</Filter>
+    </FxCompile>
+    <FxCompile Include="$(MSBuildThisFileDirectory)Liquid.PS_Small.hlsl">
+      <Filter>Source Files</Filter>
+    </FxCompile>
+    <FxCompile Include="$(MSBuildThisFileDirectory)Liquid.PS_Blur.hlsl">
+      <Filter>Source Files</Filter>
+    </FxCompile>
+    <FxCompile Include="$(MSBuildThisFileDirectory)Liquid.PS_Glass.hlsl">
+      <Filter>Source Files</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

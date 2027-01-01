@@ -2,6 +2,7 @@
 #include "framework.hpp"
 #include "cpprt.hpp"
 #include "GlassEngine.hpp"
+#include "LiquidRealizer.hpp"
 
 namespace OpenGlass::GlassInfra
 {
@@ -12,6 +13,10 @@ namespace OpenGlass::GlassInfra
 	void Cleanup();
 
 	bool IsDrawGeometryCommand(UINT commandType, const DWM::span<const BYTE>* resources) noexcept;
+
+	class AlphaChannelReinterpreter;
+	// Everything the renderer has to know about the glass of this window.
+	AlphaChannelReinterpreter DescribeGlass(const uDWM::CTopLevelWindow* window, bool active, bool maximized, bool accent = false);
 
 	inline const uDWM::CTopLevelWindow* g_window{ nullptr };
 	inline RECT g_roundedBounds{};
@@ -42,6 +47,26 @@ namespace OpenGlass::GlassInfra
 		void SetIsMaximized(bool value)
 		{
 			m_flag.set(2, value);
+		}
+
+		// Liquid glass: what it needs to know about the window.
+		// Bits 3 to 6: screen scale in quarters above 100%. Bit 7: dark window. Bits 8 and 9: kind of glass.
+		float GetScale() const
+		{
+			return 1.f + static_cast<float>((m_flag.to_ulong() >> 3) & 15) * .25f;
+		}
+		bool GetIsDark() const
+		{
+			return m_flag.test(7);
+		}
+		LiquidKind GetKind() const
+		{
+			return static_cast<LiquidKind>((m_flag.to_ulong() >> 8) & 3);
+		}
+		void SetLiquid(float scale, bool dark, LiquidKind kind)
+		{
+			const auto quarters = static_cast<unsigned long>(std::clamp(std::lround((scale - 1.f) * 4.f), 0l, 15l));
+			m_flag = (m_flag.to_ulong() & 7) | (quarters << 3) | (dark ? 1ul << 7 : 0ul) | (static_cast<unsigned long>(kind) << 8);
 		}
 
 		float ToFloat() const

@@ -1,0 +1,6 @@
+#include "../OpenGlass/resource.h"
+
+IDR_RCDATA_LIQUID_VS RCDATA "../OpenGlass/Liquid.VS.cso"
+IDR_RCDATA_LIQUID_PS_SMALL RCDATA "../OpenGlass/Liquid.PS_Small.cso"
+IDR_RCDATA_LIQUID_PS_BLUR RCDATA "../OpenGlass/Liquid.PS_Blur.cso"
+IDR_RCDATA_LIQUID_PS_GLASS RCDATA "../OpenGlass/Liquid.PS_Glass.cso"

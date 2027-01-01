@@ -41,6 +41,8 @@
     <ClInclude Include="$(MSBuildThisFileDirectory)GlassRenderer.hpp"><Link>Header Files\GlassRenderer.hpp</Link></ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)GlassSafetyZoneLayer.hpp"><Link>Header Files\GlassSafetyZoneLayer.hpp</Link></ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)GlassService.hpp"><Link>Header Files\GlassService.hpp</Link></ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)LiquidRealizer.hpp"><Link>Header Files\LiquidRealizer.hpp</Link></ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)TaskbarGlass.hpp"><Link>Header Files\TaskbarGlass.hpp</Link></ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)MaterialRealizer.hpp"><Link>Header Files\MaterialRealizer.hpp</Link></ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)module.hpp"><Link>Header Files\module.hpp</Link></ClInclude>
     <ClInclude Include="$(MSBuildThisFileDirectory)MsstyleInternals.hpp"><Link>Header Files\MsstyleInternals.hpp</Link></ClInclude>
@@ -83,6 +85,8 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)GlassSafetyZoneLayer.cpp"><Link>Source Files\GlassSafetyZoneLayer.cpp</Link></ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)GlassService.cpp"><Link>Source Files\GlassService.cpp</Link></ClCompile>
 	<_ExternalClCompile Include="$(MSBuildThisFileDirectory)..\Common\HookHelper.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></_ExternalClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)LiquidRealizer.cpp"><Link>Source Files\LiquidRealizer.cpp</Link></ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)TaskbarGlass.cpp"><Link>Source Files\TaskbarGlass.cpp</Link></ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)MaterialRealizer.cpp"><Link>Source Files\MaterialRealizer.cpp</Link></ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)module.cpp"><Link>Source Files\module.cpp</Link></ClCompile>
     <ClCompile Include="$(MSBuildThisFileDirectory)pch.cpp"><Link>Source Files\pch.cpp</Link><PrecompiledHeader>Create</PrecompiledHeader></ClCompile>
@@ -101,6 +105,12 @@
     <None Include="$(MSBuildThisFileDirectory)Blur.PS_BlurV_Vista.cso"><Link>Resource Files\Blur.PS_BlurV_Vista.cso</Link></None>
     <None Include="$(MSBuildThisFileDirectory)Blur.VS.cso"><Link>Resource Files\Blur.VS.cso</Link></None>
     <None Include="$(MSBuildThisFileDirectory)Common.hlsli"><Link>Header Files\Common.hlsli</Link></None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.hlsli"><Link>Header Files\Liquid.hlsli</Link></None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.Pass.hlsli"><Link>Header Files\Liquid.Pass.hlsli</Link></None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.VS.cso"><Link>Resource Files\Liquid.VS.cso</Link></None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.PS_Small.cso"><Link>Resource Files\Liquid.PS_Small.cso</Link></None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.PS_Blur.cso"><Link>Resource Files\Liquid.PS_Blur.cso</Link></None>
+    <None Include="$(MSBuildThisFileDirectory)Liquid.PS_Glass.cso"><Link>Resource Files\Liquid.PS_Glass.cso</Link></None>
     <None Include="$(MSBuildThisFileDirectory)module.def"><Link>Source Files\module.def</Link></None>
     <None Include="$(MSBuildThisFileDirectory)packages.config"><Link>Misc Files\packages.config</Link></None>
     <Image Include="$(MSBuildThisFileDirectory)reflection.png"><Link>Resource Files\reflection.png</Link></Image>
@@ -112,5 +122,9 @@
     <FxCompile Include="$(MSBuildThisFileDirectory)Blur.PS_BlurV.hlsl"><Link>Source Files\Blur.PS_BlurV.hlsl</Link><ShaderType>Pixel</ShaderType></FxCompile>
     <FxCompile Include="$(MSBuildThisFileDirectory)Blur.PS_BlurV_Vista.hlsl"><Link>Source Files\Blur.PS_BlurV_Vista.hlsl</Link><ShaderType>Pixel</ShaderType></FxCompile>
     <FxCompile Include="$(MSBuildThisFileDirectory)Blur.VS.hlsl"><Link>Source Files\Blur.VS.hlsl</Link><ShaderType>Vertex</ShaderType></FxCompile>
+    <FxCompile Include="$(MSBuildThisFileDirectory)Liquid.VS.hlsl"><Link>Source Files\Liquid.VS.hlsl</Link><ShaderType>Vertex</ShaderType></FxCompile>
+    <FxCompile Include="$(MSBuildThisFileDirectory)Liquid.PS_Small.hlsl"><Link>Source Files\Liquid.PS_Small.hlsl</Link><ShaderType>Pixel</ShaderType></FxCompile>
+    <FxCompile Include="$(MSBuildThisFileDirectory)Liquid.PS_Blur.hlsl"><Link>Source Files\Liquid.PS_Blur.hlsl</Link><ShaderType>Pixel</ShaderType></FxCompile>
+    <FxCompile Include="$(MSBuildThisFileDirectory)Liquid.PS_Glass.hlsl"><Link>Source Files\Liquid.PS_Glass.hlsl</Link><ShaderType>Pixel</ShaderType></FxCompile>
   </ItemGroup>
 </Project>

@@ -12,6 +12,12 @@ namespace OpenGlass::UxMitigation
 	// Property changes alone do not notify DWM; eligibility changes on the next Accent update.
 	inline constexpr PCWSTR NoAccentOverrideProperty = L"OpenGlass.NoAccentOverride";
 
+	inline bool IsTaskbar(HWND window)
+	{
+		const auto windowClass = GetClassWord(window, GCW_ATOM);
+		return windowClass && (RegisterWindowMessageW(L"Shell_TrayWnd") == windowClass || RegisterWindowMessageW(L"Shell_SecondaryTrayWnd") == windowClass);
+	}
+
 	inline bool AllowsAccentOverride(HWND window, DWORD flags)
 	{
 		if (GetPropW(window, NoAccentOverrideProperty))

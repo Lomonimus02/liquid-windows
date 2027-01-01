@@ -9,6 +9,7 @@
 #include "GlassIntegrity.hpp"
 #include "GlassRealizer.hpp"
 #include "D3DGlassRealizer.hpp"
+#include "LiquidRealizer.hpp"
 #include "GlassRenderTarget.hpp"
 #include "ReflectionRealizer.hpp"
 #include "MaterialRealizer.hpp"
@@ -61,7 +62,7 @@ namespace OpenGlass::GlassRenderer
 	struct CDeviceResources
 	{
 		winrt::com_ptr<ID2D1SolidColorBrush> m_brush{};
-		std::variant<std::monostate, CGlassRealizer, CD3DGlassRealizer> m_glassRealizer{};
+		std::variant<std::monostate, CGlassRealizer, CD3DGlassRealizer, CLiquidRealizer> m_glassRealizer{};
 		CReflectionRealizer m_reflectionRealizer{};
 		CMaterialRealizer m_materialRealizer{};
 	};
@@ -70,6 +71,7 @@ namespace OpenGlass::GlassRenderer
 
 	Shared::GlassType g_type{ Shared::GlassType::Invalid };
 	CAeroParams g_params{};
+	CLiquidParams g_liquidParams{};
 
 	MaterialContext g_materialContext{};
 
@@ -425,6 +427,12 @@ HRESULT GlassRenderer::MyCDrawingContext_DrawGeometry(
 				false
 			);
 			color = realizedGlassColorizationParameters.GetEffectivescRGBBlendColor(sdrBoost);
+			if (Shared::g_liquid)
+			{
+				// Shown when transparency is off: a calm solid colour instead of the accent colour.
+				const auto grey = reinterpreter.GetIsDark() ? .014f : .87f;
+				color = D2D1::ColorF(grey * std::max(sdrBoost, 1.f), grey * std::max(sdrBoost, 1.f), grey * std::max(sdrBoost, 1.f), 1.f);
+			}
 			if (!colorSpaceIsScRGB)
 			{
 				color = Color::scRGBTosRGB(color, sdrBoost);
@@ -443,6 +451,20 @@ HRESULT GlassRenderer::MyCDrawingContext_DrawGeometry(
 				glassCoverageSet
 			)
 			{
+				if (Shared::g_liquid)
+				{
+					D2D1_RECT_F localBounds{};
+					RETURN_IF_FAILED(geometryShape->GetTightBounds(&localBounds, nullptr));
+					const auto localWidth = localBounds.right - localBounds.left;
+					g_liquidParams.shape = shapeWorldBounds;
+					g_liquidParams.scale = reinterpreter.GetScale();
+					g_liquidParams.zoom = localWidth > 0.f ? std::clamp((shapeWorldBounds.right - shapeWorldBounds.left) / localWidth, .05f, 8.f) : 1.f;
+					g_liquidParams.hdrWhite = colorSpaceIsScRGB ? std::max(sdrBoost, 1.f) : 0.f;
+					g_liquidParams.kind = reinterpreter.GetKind();
+					g_liquidParams.dark = reinterpreter.GetIsDark();
+					g_liquidParams.active = active;
+					g_liquidParams.maximized = maximized;
+				}
 				g_type = Shared::g_type;
 				g_params.blurAmount = Shared::g_blurAmount;
 				g_params.optimization = Shared::g_blurOptimization;
@@ -486,8 +508,16 @@ HRESULT GlassRenderer::MyCDrawingContext_DrawGeometry(
 					g_params.blurBalance = realizedGlassColorizationParameters.blurBalance;
 				}
 
-				if (
+				if (Shared::g_liquid)
+				{
+					if (!std::holds_alternative<CLiquidRealizer>(g_currentDeviceResources->m_glassRealizer))
+					{
+						g_currentDeviceResources->m_glassRealizer.emplace<CLiquidRealizer>();
+					}
+				}
+				else if (
 					std::holds_alternative<std::monostate>(g_currentDeviceResources->m_glassRealizer) ||
+					std::holds_alternative<CLiquidRealizer>(g_currentDeviceResources->m_glassRealizer) ||
 					Shared::g_useD3DRendering != std::holds_alternative<CD3DGlassRealizer>(g_currentDeviceResources->m_glassRealizer)
 				)
 				{
@@ -612,7 +642,27 @@ void GlassRenderer::MyID2D1DeviceContext_FillGeometry(
 	{
 		LOG_IF_FAILED(This->Flush());
 
-		if (std::holds_alternative<CGlassRealizer>(g_currentDeviceResources->m_glassRealizer))
+		if (std::holds_alternative<CLiquidRealizer>(g_currentDeviceResources->m_glassRealizer))
+		{
+			auto& target = GlassIntegrity::GetRenderTarget();
+			if (SUCCEEDED_LOG(target.Ensure(This)))
+			{
+				LOG_IF_FAILED(
+					std::get<CLiquidRealizer>(g_currentDeviceResources->m_glassRealizer).Render(
+						g_drawingContextNoRef->GetD3DDevice()->GetDevice(),
+						g_drawingContextNoRef->GetD3DDevice()->GetImmediateContext(),
+						target.GetTexture(),
+						target.GetSubresource(),
+						target.GetRenderTargetView(),
+						g_shapeIsRectangles ? nullptr : geometry,
+						g_drawingWorldBounds,
+						g_rectangleSpan,
+						g_liquidParams
+					)
+				);
+			}
+		}
+		else if (std::holds_alternative<CGlassRealizer>(g_currentDeviceResources->m_glassRealizer))
 		{
 			LOG_IF_FAILED(
 				std::get<CGlassRealizer>(g_currentDeviceResources->m_glassRealizer).Render(

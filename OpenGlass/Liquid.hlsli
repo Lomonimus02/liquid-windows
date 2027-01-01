@@ -41,12 +41,14 @@ float LiquidShine(float depth, float2 outward, float unit)
 	return thin * (0.16 + 0.78 * lit * sqrt(lit)) + glow * 0.16 * lit;
 }
 
-// Colour of the glass. It gets milkier over dark places, so that dark text on it stays readable.
+// Colour of the glass. Light glass gets milkier over dark places and dark glass gets denser over bright ones,
+// so that the text on it stays readable.
 float3 LiquidTint(float3 c, float4 tint, float vivid)
 {
 	float grey = dot(c, float3(0.2126, 0.7152, 0.0722));
-	c = saturate(grey + (c - grey) * vivid);
-	return lerp(c, tint.rgb, saturate(tint.a * (1.0 + 0.9 * (1.0 - grey))));
+	c = max(grey + (c - grey) * vivid, float3(0.0, 0.0, 0.0));
+	float need = tint.r > 0.5 ? 1.0 - grey : grey;
+	return lerp(c, tint.rgb, saturate(tint.a * (1.0 + 0.9 * saturate(need))));
 }
 
 #endif

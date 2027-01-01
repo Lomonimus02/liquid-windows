@@ -273,7 +273,7 @@ HRESULT AccentOverrider::MyCAccent__UpdateSolidFill(
 				).GetEffectivescRGBBlendColor(0.f),
 				0.f
 			);
-			glassColor.a = GlassInfra::AlphaChannelReinterpreter(active, maximized).ToFloat();
+			glassColor.a = GlassInfra::DescribeGlass(window, active, maximized, true).ToFloat();
 			RETURN_IF_FAILED(effectBrush->Update(1.0, glassColor));
 
 			RETURN_IF_FAILED(
@@ -415,7 +415,7 @@ void AccentOverrider::Update(GlassEngine::UpdateType type)
 {
 	if (type & GlassEngine::UpdateType::Backdrop)
 	{
-		Shared::g_overrideAccent = static_cast<bool>(GlassEngine::GetDwordFromRegistry(L"GlassOverrideAccent"));
+		Shared::g_overrideAccent = static_cast<bool>(GlassEngine::GetDwordFromRegistry(L"GlassOverrideAccent", GlassEngine::GetDwordFromRegistry(L"LiquidGlass", 1)));
 		for (auto it = g_accentClipRegions.begin(); it != g_accentClipRegions.end();)
 		{
 			const auto window = uDWM::TryGetWindowFromVisual(it->first);
