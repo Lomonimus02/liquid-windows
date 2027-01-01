@@ -6,8 +6,10 @@ Turns the window frames and the taskbar of Windows 11 into liquid glass: clear i
 
 The picture above is a drawing made with the same code that runs inside Windows, not a screenshot.
 
+**[Download LiquidWindows.exe](https://github.com/Lomonimus02/liquid-windows/releases/download/v0.1.0/LiquidWindows.exe)** (test version 0.1.0)
+
 > [!WARNING]
-> **This is an early version that has not been tried on a real Windows yet.** There is no download for that reason. If you build it yourself, try it on a computer you can afford to restart.
+> **This is a first test version. It has not been tried on a real Windows yet.** It changes how Windows draws the screen, so save your work first and only try it on a computer you can afford to restart.
 
 ## What it does
 
@@ -32,6 +34,14 @@ Open `LiquidWindows.exe` and turn the switch on. Windows asks for permission onc
 - Some online games do not allow programs that change Windows' compositor. Turn it off before you play those.
 
 It needs 64-bit Windows 11 (builds 22000 to 27999) and cannot run next to the original OpenGlass.
+
+The file is not signed, so Windows may show a blue "protected your PC" box: press **More info**, then **Run anyway**.
+
+### If something goes wrong
+
+1. Press <kbd>Ctrl</kbd>+<kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd>.
+2. If a box with Abort, Retry and Ignore comes up, press **Abort**.
+3. If the screen stays black even after a restart, start Windows in Safe Mode and delete the folder `C:\Program Files\Liquid Windows`.
 
 ## Building it
 

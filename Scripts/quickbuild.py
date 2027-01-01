@@ -94,7 +94,8 @@ def compile_all(jobs):
     return notes
 
 
-COMMON = ["/O2", "/Oi", "/Gy", "/GF", "/MT", "/EHsc", "/utf-8", "/Brepro", "/DNDEBUG", "/DUNICODE", "/D_UNICODE", "/Zc:wchar_t", "/Zc:inline"]
+TRIM = "/d1trimfile:" + ROOT + "\\"  # source paths inside the files start at the project, not at somebody's home folder
+COMMON = [TRIM, "/O2", "/Oi", "/Gy", "/GF", "/MT", "/EHsc", "/utf-8", "/Brepro", "/DNDEBUG", "/DUNICODE", "/D_UNICODE", "/Zc:wchar_t", "/Zc:inline"]
 
 
 def hooking_library():
@@ -209,7 +210,7 @@ def glass_dll():
 
 def host():
     here, obj = os.path.join(ROOT, "OpenGlassHost"), os.path.join(OUT, "host")
-    flags = ["/O1", "/GS-", "/MT", "/utf-8", "/Brepro", "/std:clatest", "/W4", "/DNDEBUG", "/DUNICODE", "/D_UNICODE", "/D_CONSOLE", "/I" + ROOT + r"\Common", "/I" + os.path.join(BOX, "include")]
+    flags = [TRIM, "/O1", "/GS-", "/MT", "/utf-8", "/Brepro", "/std:clatest", "/W4", "/DNDEBUG", "/DUNICODE", "/D_UNICODE", "/D_CONSOLE", "/I" + ROOT + r"\Common", "/I" + os.path.join(BOX, "include")]
     notes = compile_one((here + r"\main.c", obj + r"\main.obj", flags))
     res = resources(here + r"\OpenGlassHost.rc", obj + r"\host.res")
     exe = os.path.join(OUT, "app", "OpenGlassHost.exe")
