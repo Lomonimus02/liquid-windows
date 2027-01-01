@@ -1,0 +1,10 @@
+name: Hello
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/hello.yml']
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hello
